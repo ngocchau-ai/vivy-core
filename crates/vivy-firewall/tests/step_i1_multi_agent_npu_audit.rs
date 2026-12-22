@@ -1,3 +1,4 @@
+use std::sync::Barrier;
 use std::time::Instant;
 
 use vivy_firewall::{
@@ -267,4 +268,63 @@ fn test_step_i1_multi_agent_audit_catches_drift_groupthink_contested_and_fast_ac
         Some(&bank),
     );
     assert_eq!(v_oob.action(), AgentSpeculativeAction::EarlyPrune);
+}
+
+/// A reader that saw agent #1's new `eval_seq` must also see agent #0 amended to `RejectGroupthink`:
+/// the pair must never be observable half-flagged.
+#[test]
+fn test_step_i1_groupthink_peer_amendment_is_visible_once_own_verdict_lands() {
+    const ROUNDS: u32 = 20_000;
+
+    let h: Vec<f32> = (0..2_560).map(|i| ((i as f32) * 0.017 + 0.3).cos()).collect();
+    let (base_u, base_ok) = fold_hidden_canonical_unit_896(&h);
+    assert!(base_ok);
+    let probe = |agent_id: u8, role: AgentAuditRoleTag| {
+        make_probe(
+            AgentTaggedProbeHeaderC {
+                layer_idx: 12,
+                step_pos: 1,
+                agent_id,
+                role_tag: role as u8,
+                active_bits: 2,
+                ..AgentTaggedProbeHeaderC::default()
+            },
+            &h,
+        )
+    };
+
+    let bank = SeqLockVerdictBank::new();
+    let barrier = Barrier::new(2);
+    let half_flagged = std::thread::scope(|s| {
+        let reader = s.spawn(|| {
+            let mut half_flagged = 0u32;
+            for _ in 0..ROUNDS {
+                let prev_seq = bank.read_verdict(1).expect("slot 1").eval_seq;
+                barrier.wait();
+                while bank.read_verdict(1).expect("slot 1").eval_seq == prev_seq {
+                    std::hint::spin_loop();
+                }
+                let peer = bank.read_verdict(0).expect("slot 0");
+                half_flagged +=
+                    u32::from(peer.action() != AgentSpeculativeAction::RejectGroupthink);
+                barrier.wait();
+            }
+            half_flagged
+        });
+
+        let mut table = PerAgentNpuAuditTable::new();
+        let mut proposal = probe(0, AgentAuditRoleTag::Proposal);
+        let mut critique = probe(1, AgentAuditRoleTag::Critique);
+        for epoch in 1..=ROUNDS {
+            proposal.header.parent_base_epoch = epoch;
+            critique.header.parent_base_epoch = epoch;
+            table.reset_shared_base_anchor(epoch, &base_u, true, 0, false, Some(&bank));
+            table.evaluate_probe(&proposal, None, Some(&bank));
+            barrier.wait();
+            table.evaluate_probe(&critique, None, Some(&bank));
+            barrier.wait();
+        }
+        reader.join().expect("reader thread")
+    });
+    assert_eq!(half_flagged, 0, "half-flagged groupthink pairs in {ROUNDS} rounds");
 }

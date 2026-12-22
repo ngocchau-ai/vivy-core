@@ -434,10 +434,8 @@ impl PerAgentNpuAuditTable {
             slot.latest_verdict = verdict;
         }
 
-        if let Some(bank) = verdict_bank {
-            bank.publish_verdict(hdr.agent_id, verdict);
-        }
-
+        // Amend the echoed peer BEFORE publishing this agent's own verdict: readers wait for this
+        // agent's `eval_seq` to advance and then read every slot, so its publish is the commit point.
         if let Some(peer_idx) = groupthink_peer_slot {
             let mut pv = self.slots[peer_idx].latest_verdict;
             pv.verdict_action = AgentSpeculativeAction::RejectGroupthink as u8;
@@ -449,6 +447,10 @@ impl PerAgentNpuAuditTable {
             if let Some(bank) = verdict_bank {
                 bank.publish_verdict(peer_idx as u8, pv);
             }
+        }
+
+        if let Some(bank) = verdict_bank {
+            bank.publish_verdict(hdr.agent_id, verdict);
         }
 
         verdict
