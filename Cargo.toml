@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/vivy-contracts",
+    "crates/vivy-graph",
+    "crates/vivy-firewall",
+    "crates/cautreo-core",
+    "crates/cautreo-wvs",
+    "crates/vivy-latent-loop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1.0"
+bytemuck = { version = "1.25", features = ["derive"] }
+candle-core = "0.8"
+candle-nn = "0.8"
+candle-transformers = "0.8"
+hex = "0.4"
+libloading = "0.8"
+memmap2 = "0.9"
+rand = "0.10.3"
+rayon = "1.12"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tokenizers = { version = "0.21", default-features = false, features = ["onig", "esaxx_fast"] }
+tracing = "0.1"
+
+[profile.dev.package."*"]
+opt-level = 2

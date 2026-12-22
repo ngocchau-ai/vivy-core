@@ -1,0 +1,4 @@
+# Where local model and evaluation files live. Set the variables in your shell to override (read at build time).
+[env]
+VIVY_MODEL_DIR = "models"
+VIVY_EVAL_DIR = "eval"
