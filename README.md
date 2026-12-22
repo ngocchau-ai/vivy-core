@@ -2,7 +2,7 @@
 
 CPU inference engine (`cautreo-*`) and the support crates it builds against.
 
-CI runs on Linux only. This tree has not been built on Windows.
+CI runs on Linux and Windows.
 
 This public tree is not the tree used for measurements. It is a reviewed subset with
 machine-specific paths replaced, so published numbers cannot be reproduced from it alone.

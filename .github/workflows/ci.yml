@@ -4,9 +4,13 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --workspace --release --locked -- --skip test_passive_data_quarantine_is_never_empirical_verified --skip test_canonical_ --skip golden_ --skip npu_xrt_bridge --skip test_real_phase2_safetensors --skip test_step_i1_multi_agent_audit --skip test_hardware_scorecard_probes_host --skip test_host_ram_reclaimer --skip test_sovereign_evolution_scoreboard --skip test_avx512_vs_scalar_numerical_parity_and_latency
+      - run: cargo test --workspace --release --locked --no-fail-fast -- --skip test_passive_data_quarantine_is_never_empirical_verified --skip test_canonical_ --skip golden_ --skip npu_xrt_bridge --skip test_real_phase2_safetensors --skip test_step_i1_multi_agent_audit --skip test_hardware_scorecard_probes_host --skip test_host_ram_reclaimer --skip test_sovereign_evolution_scoreboard --skip test_avx512_vs_scalar_numerical_parity_and_latency
